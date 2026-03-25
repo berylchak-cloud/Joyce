@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Joyce & Grace Progress Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@400;600&display=swap');
+        
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #f8fafc;
+        }
+
+        .font-kids { font-family: 'Fredoka One', cursive; }
+
+        /* JOYCE PANDA THEME */
+        .panda-card {
+            background: #ffffff;
+            border: 6px solid #333;
+            border-radius: 40px;
+            box-shadow: 8px 8px 0px #000;
+        }
+        .panda-btn { background: #333; color: white; }
+
+        /* GRACE PENGUIN THEME */
+        .penguin-card {
+            background: #ffffff;
+            border: 6px solid #0ea5e9;
+            border-radius: 40px;
+            box-shadow: 8px 8px 0px #bae6fd;
+        }
+        .penguin-btn { background: #0ea5e9; color: white; }
+
+        input[type="checkbox"] {
+            width: 26px;
+            height: 26px;
+            cursor: pointer;
+        }
+
+        .star-bounce {
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-10">
+
+    <div class="max-w-6xl mx-auto">
+        <header class="text-center mb-10">
+            <h1 class="font-kids text-4xl text-slate-800 mb-2">Weekly Goal Tracker 🌟</h1>
+            <p class="text-slate-500 italic text-sm">Fill all boxes to win a Golden Star!</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+            
+            <div class="panda-card p-6 flex flex-col min-h-[600px]">
+                <div class="flex justify-between items-center mb-6">
+                    <div class="flex items-center gap-3">
+                        <span class="text-5xl">🐼</span>
+                        <h2 class="font-kids text-2xl">Joyce</h2>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-yellow-500 text-3xl font-bold star-bounce">
+                            ⭐ <span id="joyce-stars">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="joyce-tasks" class="space-y-3 flex-grow text-sm">
+                    </div>
+
+                <div class="mt-6 space-y-2">
+                    <button onclick="saveData()" class="panda-btn w-full py-3 rounded-xl font-bold shadow-md">
+                        <i class="fas fa-save mr-2"></i> SAVE
+                    </button>
+                    <button onclick="finishWeek('joyce')" class="bg-slate-200 text-slate-700 w-full py-2 rounded-xl font-bold text-xs uppercase">
+                        Finish/Restart Week
+                    </button>
+                </div>
+
+                <div class="mt-4 border-t pt-4">
+                    <h3 class="font-bold text-slate-400 text-[10px] uppercase mb-1">Track Record</h3>
+                    <div class="max-h-24 overflow-y-auto bg-slate-50 rounded-lg p-2 text-[10px]" id="joyce-history"></div>
+                </div>
+            </div>
+
+            <div class="penguin-card p-6 flex flex-col min-h-[600px]">
+                <div class="flex justify-between items-center mb-6">
+                    <div class="flex items-center gap-3">
+                        <span class="text-5xl">🐧</span>
+                        <h2 class="font-kids text-2xl text-sky-600">Grace</h2>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-yellow-500 text-3xl font-bold star-bounce">
+                            ⭐ <span id="grace-stars">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="grace-tasks" class="space-y-3 flex-grow text-sm">
+                    </div>
+
+                <div class="mt-6 space-y-2">
+                    <button onclick="saveData()" class="penguin-btn w-full py-3 rounded-xl font-bold shadow-md">
+                        <i class="fas fa-save mr-2"></i> SAVE
+                    </button>
+                    <button onclick="finishWeek('grace')" class="bg-sky-100 text-sky-700 w-full py-2 rounded-xl font-bold text-xs uppercase">
+                        Finish/Restart Week
+                    </button>
+                </div>
+
+                <div class="mt-4 border-t pt-4">
+                    <h3 class="font-bold text-slate-400 text-[10px] uppercase mb-1">Track Record</h3>
+                    <div class="max-h-24 overflow-y-auto bg-slate-50 rounded-lg p-2 text-[10px]" id="grace-history"></div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const config = {
+            common: [
+                { id: 'write', name: "Write Sentences", boxes: 5 },
+                { id: 'eng', name: "English", boxes: 5 },
+                { id: 'chi', name: "Chinese", boxes: 5 },
+                { id: 'math', name: "Maths", boxes: 5 },
+                { id: 'piano', name: "Piano", boxes: 3 }
+            ],
+            joyce: [{ id: 'clar', name: "Clarinet", boxes: 3 }],
+            grace: [{ id: 'dizi', name: "Dizi", boxes: 3 }, { id: 'flute', name: "Flute", boxes: 3 }]
+        };
+
+        let state = {
+            joyce: { stars: 0, history: [], current: {} },
+            grace: { stars: 0, history: [], current: {} }
+        };
+
+        window.onload = () => {
+            const saved = localStorage.getItem('jg_tracker_final');
+            if (saved) state = JSON.parse(saved);
+            render('joyce');
+            render('grace');
+        };
+
+        function render(user) {
+            const container = document.getElementById(`${user}-tasks`);
+            container.innerHTML = '';
+            const allTasks = [...config.common, ...config[user]];
+            
+            allTasks.forEach(task => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between p-2 bg-white rounded-lg border border-slate-100 shadow-sm';
+                let boxes = '';
+                for(let i=0; i<task.boxes; i++) {
+                    const key = `${task.id}-${i}`;
+                    const checked = state[user].current[key] ? 'checked' : '';
+                    boxes += `<input type="checkbox" ${checked} onchange="updateTick('${user}', '${key}', this.checked)">`;
+                }
+                row.innerHTML = `<span class="font-bold text-slate-700">${task.name}</span><div class="flex gap-1.5">${boxes}</div>`;
+                container.appendChild(row);
+            });
+
+            document.getElementById(`${user}-stars`).innerText = state[user].stars;
+            const historyDiv = document.getElementById(`${user}-history`);
+            historyDiv.innerHTML = state[user].history.length === 0 ? 'No weeks recorded.' : 
+                state[user].history.map((h, i) => `<div>Week ${i+1}: ${h.ticks} ${h.star ? '⭐' : '❌'}</div>`).reverse().join('');
+        }
+
+        function updateTick(user, key, val) {
+            state[user].current[key] = val;
+        }
+
+        function saveData() {
+            localStorage.setItem('jg_tracker_final', JSON.stringify(state));
+            alert("Progress Saved! ✅");
+        }
+
+        function finishWeek(user) {
+            const allTasks = [...config.common, ...config[user]];
+            const totalRequired = allTasks.reduce((sum, t) => sum + t.boxes, 0);
+            let currentTicks = 0;
+            allTasks.forEach(t => { for(let i=0; i<t.boxes; i++) if(state[user].current[`${t.id}-${i}`]) currentTicks++; });
+
+            const earnedStar = currentTicks === totalRequired;
+            if (earnedStar) state[user].stars++;
+
+            state[user].history.push({ ticks: `${currentTicks}/${totalRequired}`, star: earnedStar });
+            state[user].current = {};
+            
+            alert(earnedStar ? "YAAY! Star Earned! ⭐" : "Week Restarted. Keep trying!");
+            
+            localStorage.setItem('jg_tracker_final', JSON.stringify(state));
+            render(user);
+        }
+    </script>
+</body>
+</html>
